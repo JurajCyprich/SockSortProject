@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>SockSort - Nastavenia</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="header">
+        <button onclick="location.href='index.html'">←</button>
+        <h2>Nastavenia</h2>
+    </div>
+    <div class="main-content">
+        <div class="card">
+            <h3>Správa dát</h3>
+            <button onclick="clearData()" style="background:red; color:white; border:none; padding:10px; border-radius:8px;">Vymazať celú rodinu</button>
+        </div>
+    </div>
+    <script>
+        function clearData() {
+            if(confirm("Naozaj vymazať všetkých členov rodiny?")) {
+                localStorage.removeItem('familyMembers');
+                alert("Dáta vymazané.");
+                location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+</html>

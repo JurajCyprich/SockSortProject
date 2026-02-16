@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>SockSort - Registrácia</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <h1>Vytvor si účet</h1>
+        <input type="text" id="regName" placeholder="Tvoje meno">
+        <input type="email" id="regEmail" placeholder="E-mail">
+        <input type="password" id="regPass" placeholder="Heslo">
+        <button onclick="register()" class="main-button">Zaregistrovať sa</button>
+        <p>Už máš účet? <a href="login.html">Prihlás sa</a></p>
+    </div>
+
+    <script>
+        function register() {
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const pass = document.getElementById('regPass').value;
+
+            if(name && email && pass) {
+                const user = { name, email, pass };
+                localStorage.setItem('registeredUser', JSON.stringify(user));
+                alert("Účet vytvorený! Teraz sa prihlás.");
+                window.location.href = 'login.html';
+            } else {
+                alert("Prosím, vyplň všetko.");
+            }
+        }
+    </script>
+</body>
+</html>

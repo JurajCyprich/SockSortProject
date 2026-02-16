@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SockSort - AI Dynamic Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script src="https://unpkg.com/ml5@0.12.2/dist/ml5.min.js"></script>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; font-family: sans-serif; }
+        
+        /* Horná lišta s tlačidlom */
+        #header-ui {
+            position: absolute; top: 0; left: 0; width: 100%; height: 70px;
+            display: flex; align-items: center; padding: 0 20px;
+            z-index: 100; pointer-events: none;
+        }
+
+        .btn-cancel {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            pointer-events: auto;
+            transition: 0.2s;
+        }
+
+        .btn-cancel:hover { background: rgba(255, 255, 255, 0.3); }
+
+        #status-overlay {
+            position: absolute; top: 80px; width: 100%; text-align: center;
+            color: #00ff00; font-weight: bold; text-shadow: 0 0 10px rgba(0,255,0,0.5);
+            z-index: 10; pointer-events: none; text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header-ui">
+        <a href="index.html" class="btn-cancel">✕ Zrušiť párovanie</a>
+    </div>
+
+    <div id="status-overlay">Skenujem priestor...</div>
+
+    <script>
+        let classifier;
+        let video;
+        
+        let leftSock = { x: 0, y: 0, label: "", active: false };
+        let rightSock = { x: 0, y: 0, label: "", active: false };
+
+        const modelURL = 'https://teachablemachine.withgoogle.com/models/ou3twLIXb/';
+
+        function preload() {
+            classifier = ml5.imageClassifier(modelURL + 'model.json');
+        }
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            video = createCapture({ video: { facingMode: "environment" }, audio: false });
+            video.size(640, 480);
+            video.hide();
+            
+            scanLeft();
+            scanRight();
+        }
+
+        async function scanLeft() {
+            let bestConf = 0;
+            let bestPos = { x: width * 0.25, y: height * 0.5 };
+            let foundLabel = "";
+
+            const points = [0.2, 0.5, 0.8];
+            for (let p of points) {
+                let img = video.get(0, (p * 480) - 100, 320, 200);
+                let results = await classifier.classify(img);
+                let top = results.find(r => !r.label.toLowerCase().includes("ruka") && !r.label.toLowerCase().includes("pozadie"));
+                
+                if (top && top.confidence > bestConf) {
+                    bestConf = top.confidence;
+                    bestPos = { x: width * 0.25, y: p * height };
+                    foundLabel = top.label;
+                }
+            }
+
+            if (bestConf > 0.4) {
+                leftSock.x = lerp(leftSock.x, bestPos.x, 0.3);
+                leftSock.y = lerp(leftSock.y, bestPos.y, 0.3);
+                leftSock.label = foundLabel;
+                leftSock.active = true;
+            } else {
+                leftSock.active = false;
+            }
+            setTimeout(scanLeft, 100);
+        }
+
+        async function scanRight() {
+            let bestConf = 0;
+            let bestPos = { x: width * 0.75, y: height * 0.5 };
+            let foundLabel = "";
+
+            const points = [0.2, 0.5, 0.8];
+            for (let p of points) {
+                let img = video.get(320, (p * 480) - 100, 320, 200);
+                let results = await classifier.classify(img);
+                let top = results.find(r => !r.label.toLowerCase().includes("ruka") && !r.label.toLowerCase().includes("pozadie"));
+                
+                if (top && top.confidence > bestConf) {
+                    bestConf = top.confidence;
+                    bestPos = { x: width * 0.75, y: p * height };
+                    foundLabel = top.label;
+                }
+            }
+
+            if (bestConf > 0.4) {
+                rightSock.x = lerp(rightSock.x, bestPos.x, 0.3);
+                rightSock.y = lerp(rightSock.y, bestPos.y, 0.3);
+                rightSock.label = foundLabel;
+                rightSock.active = true;
+            } else {
+                rightSock.active = false;
+            }
+            setTimeout(scanRight, 100);
+        }
+
+        function draw() {
+            // Prispôsobenie videa na celú obrazovku
+            image(video, 0, 0, width, height);
+            
+            let isMatch = (leftSock.active && rightSock.active && leftSock.label === rightSock.label);
+            const statusEl = document.getElementById('status-overlay');
+
+            if (isMatch) {
+                statusEl.innerText = "ZHODA: " + leftSock.label;
+                statusEl.style.color = "#00ff00";
+                
+                drawTarget(leftSock.x, leftSock.y, true);
+                drawTarget(rightSock.x, rightSock.y, true);
+                
+                stroke(0, 255, 0, 150);
+                strokeWeight(4);
+                line(leftSock.x, leftSock.y, rightSock.x, rightSock.y);
+            } else {
+                statusEl.innerText = "Hľadám pár...";
+                statusEl.style.color = "white";
+                if (leftSock.active) drawTarget(leftSock.x, leftSock.y, false);
+                if (rightSock.active) drawTarget(rightSock.x, rightSock.y, false);
+            }
+        }
+
+        function drawTarget(x, y, matched) {
+            push();
+            let col = matched ? color(0, 255, 0) : color(255);
+            let pulse = sin(frameCount * 0.1) * 5;
+            
+            noStroke();
+            fill(col);
+            ellipse(x, y, 15 + pulse, 15 + pulse);
+            
+            noFill();
+            stroke(col);
+            strokeWeight(2);
+            ellipse(x, y, 35 + pulse, 35 + pulse);
+            pop();
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SockSort - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Štýly priamo v súbore pre jednoduchosť */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f0f4f8; color: #333; }
+        .header { background: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .main-content { padding: 20px; max-width: 500px; margin: auto; }
+        .card { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        
+        /* Tlačidlá */
+        .main-button { width: 100%; border: none; border-radius: 15px; color: white; background: #4a90e2; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .main-button:active { transform: scale(0.98); }
+        
+        .pairing-button {
+            width: 100%; background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            color: white; border: none; padding: 18px; border-radius: 15px;
+            font-weight: bold; font-size: 16px; margin: 15px 0; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        }
+
+        /* Sidebar */
+        .sidebar { height: 100%; width: 0; position: fixed; z-index: 1000; top: 0; left: 0; background-color: white; overflow-x: hidden; transition: 0.4s; padding-top: 60px; box-shadow: 2px 0 15px rgba(0,0,0,0.1); }
+        .sidebar a { padding: 15px 25px; text-decoration: none; font-size: 18px; color: #333; display: block; transition: 0.3s; }
+        .sidebar .close-btn { position: absolute; top: 10px; right: 25px; font-size: 36px; cursor: pointer; }
+
+        /* Modaly */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 20px; width: 85%; max-width: 400px; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+
+        /* List členov */
+        .member-row { display: flex; justify-content: space-between; align-items: center; background: #f8faff; padding: 10px; border-radius: 10px; margin-bottom: 5px; }
+        .kick-btn { background: #ff4757; color: white; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body onload="checkAuth(); loadDashboard();">
+
+    <div id="mySidebar" class="sidebar">
+        <span class="close-btn" onclick="closeNav()">&times;</span>
+        <div style="padding: 0 25px 20px 25px; border-bottom: 1px solid #eee;">
+            <strong id="userDisplay" style="font-size: 20px; color: #4a90e2;">Používateľ</strong>
+        </div>
+        <a href="gallery.html">🖼️ Galéria ponožiek</a>
+        <a href="settings.html">⚙️ Nastavenia</a>
+        <a href="#" onclick="logout()" style="color:red; margin-top: 20px;">Odhlásiť sa</a>
+    </div>
+
+    <div class="header">
+        <span style="font-size:24px; cursor:pointer;" onclick="openNav()">&#9776;</span>
+        <h2 style="margin:0; color:#4a90e2;">SockSort</h2>
+        <div style="width:24px;"></div>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0;">Moje Rodiny</h3>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="openModal('joinModal')" style="border:1px solid #999; background:none; padding:6px 12px; border-radius:20px; cursor:pointer; font-size:12px;">Join</button>
+                    <button onclick="openModal('createModal')" style="border:1.5px solid #4a90e2; background:none; color:#4a90e2; padding:6px 12px; border-radius:20px; cursor:pointer; font-weight:bold; font-size:12px;">+ Pridať</button>
+                </div>
+            </div>
+            <div id="familyContainer">
+                </div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0;">Posledné skeny</h3>
+                <a href="gallery.html" style="font-size:12px; color:#4a90e2; text-decoration:none;">Všetko</a>
+            </div>
+            <div id="miniGallery" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+                </div>
+        </div>
+
+        <button class="pairing-button" onclick="location.href='pairing.html'">
+            <span>🔗</span> INTELIGENTNÉ PÁROVANIE (AI)
+        </button>
+
+        <button class="main-button" style="height:120px; font-size:18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;" onclick="location.href='scan.html'">
+            <span style="font-size:35px;">📸</span>
+            PRIDAŤ NOVÚ PONOŽKU
+        </button>
+    </div>
+
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <h3>Vytvoriť rodinu</h3>
+            <input type="text" id="newFamName" placeholder="Názov rodiny (napr. U nás doma)">
+            <div id="shareBox" style="display:none; background:#f0f7ff; padding:15px; border-radius:12px; margin:15px 0; border:1px dashed #4a90e2; text-align:center;">
+                <small>Kód pre členov:</small><br>
+                <strong id="generatedCode" style="font-size:24px; color:#4a90e2;">----</strong>
+            </div>
+            <button class="main-button" id="confirmCreateBtn" onclick="createFamily()" style="padding: 15px;">Vytvoriť</button>
+            <button onclick="closeModals()" style="width:100%; border:none; background:none; margin-top:15px; color:#999;">Zavrieť</button>
+        </div>
+    </div>
+
+    <div id="joinModal" class="modal">
+        <div class="modal-content">
+            <h3>Pridať sa k rodine</h3>
+            <input type="text" id="joinCode" placeholder="Zadaj 4-miestny kód" maxlength="4" style="text-transform:uppercase; text-align:center; font-size:20px;">
+            <button class="main-button" onclick="joinFamily()" style="padding: 15px;">Pripojiť sa</button>
+            <button onclick="closeModals()" style="width:100%; border:none; background:none; margin-top:15px; color:#999;">Zrušiť</button>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <h3 id="detailTitle" style="margin-bottom:5px;">Rodina</h3>
+            <p id="detailCode" style="color:#4a90e2; font-weight:bold; margin-top:0;"></p>
+            <hr style="border:0; border-top:1px solid #eee;">
+            <p style="font-size:11px; color:#888; text-transform:uppercase;">Členovia:</p>
+            <div id="detailMembers" style="margin:15px 0;"></div>
+            <button class="main-button" onclick="closeModals()" style="padding:12px; background:#333;">Zavrieť</button>
+        </div>
+    </div>
+
+    <script>
+        let currentFamIndex = null;
+
+        function checkAuth() {
+            if(localStorage.getItem('isLoggedIn') !== 'true') window.location.href = 'login.html';
+            document.getElementById('userDisplay').innerText = localStorage.getItem('currentUser') || "Používateľ";
+        }
+
+        function openNav() { document.getElementById("mySidebar").style.width = "280px"; }
+        function closeNav() { document.getElementById("mySidebar").style.width = "0"; }
+        function openModal(id) { document.getElementById(id).style.display = "flex"; }
+        function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = "none"); }
+
+        // --- MANAŽMENT RODINY ---
+
+        function createFamily() {
+            const name = document.getElementById('newFamName').value.trim();
+            if(!name) return alert("Zadaj názov!");
+            const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+            const newFam = { name: name, code: code, members: [localStorage.getItem('currentUser') || "Admin", "Mama", "Sestra"] };
+            let families = JSON.parse(localStorage.getItem('myFamilies')) || [];
+            families.push(newFam);
+            localStorage.setItem('myFamilies', JSON.stringify(families));
+            document.getElementById('generatedCode').innerText = code;
+            document.getElementById('shareBox').style.display = "block";
+            document.getElementById('confirmCreateBtn').style.display = "none";
+            loadDashboard();
+        }
+
+        function joinFamily() {
+            const code = document.getElementById('joinCode').value.trim().toUpperCase();
+            if(code.length < 4) return alert("Kód musí mať 4 znaky!");
+            let all = JSON.parse(localStorage.getItem('myFamilies')) || [];
+            all.push({ name: "Rodina " + code, code: code, members: ["Admin", "Ty"] });
+            localStorage.setItem('myFamilies', JSON.stringify(all));
+            closeModals();
+            loadDashboard();
+        }
+
+        function loadDashboard() {
+            const families = JSON.parse(localStorage.getItem('myFamilies')) || [];
+            const container = document.getElementById('familyContainer');
+            container.innerHTML = families.length ? "" : "<p style='text-align:center; color:#999; font-size:14px;'>Zatiaľ nie si v žiadnej rodine.</p>";
+            
+            families.forEach((f, index) => {
+                container.innerHTML += `
+                    <div onclick="showFamilyDetail(${index})" style="background:#f8faff; padding:15px; border-radius:14px; border:1px solid #e1e8f5; margin-bottom:10px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+                        <div><strong>🏠 ${f.name}</strong><br><small style="color:#888;">${f.members.length} členov</small></div>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <span style="color:#4a90e2; font-weight:bold; font-size:14px;">${f.code}</span>
+                            <button onclick="deleteFamily(event, ${index})" style="background:none; border:none; color:#e74c3c; cursor:pointer; font-size:18px;">🗑️</button>
+                        </div>
+                    </div>`;
+            });
+
+            // Mini galéria
+            const socks = JSON.parse(localStorage.getItem('sockDatabase')) || [];
+            const gal = document.getElementById('miniGallery');
+            gal.innerHTML = socks.length ? "" : "<p style='grid-column:span 3; color:#ccc; font-size:12px; text-align:center;'>Žiadne skeny.</p>";
+            socks.slice(-3).reverse().forEach(s => {
+                gal.innerHTML += `<img src="${s.image}" style="width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; border:1px solid #eee;">`;
+            });
+        }
+
+        function showFamilyDetail(index) {
+            currentFamIndex = index;
+            const families = JSON.parse(localStorage.getItem('myFamilies'));
+            const f = families[index];
+            document.getElementById('detailTitle').innerText = f.name;
+            document.getElementById('detailCode').innerText = "KÓD: " + f.code;
+            renderMembers(f.members);
+            openModal('detailModal');
+        }
+
+        function renderMembers(members) {
+            const div = document.getElementById('detailMembers');
+            div.innerHTML = "";
+            members.forEach((m, i) => {
+                div.innerHTML += `
+                    <div class="member-row">
+                        <span>👤 ${m}</span>
+                        <button class="kick-btn" onclick="kick(${i})">Kick</button>
+                    </div>`;
+            });
+        }
+
+        function kick(mIndex) {
+            let families = JSON.parse(localStorage.getItem('myFamilies'));
+            if(confirm("Odstrániť tohto člena?")) {
+                families[currentFamIndex].members.splice(mIndex, 1);
+                localStorage.setItem('myFamilies', JSON.stringify(families));
+                renderMembers(families[currentFamIndex].members);
+                loadDashboard();
+            }
+        }
+
+        function deleteFamily(e, index) {
+            e.stopPropagation();
+            if(confirm("Naozaj vymazať celú rodinu?")) {
+                let f = JSON.parse(localStorage.getItem('myFamilies'));
+                f.splice(index, 1);
+                localStorage.setItem('myFamilies', JSON.stringify(f));
+                loadDashboard();
+            }
+        }
+
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+    </script>
+</body>
+</html>

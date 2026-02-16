@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SockSort - AI Multi-Scanner</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script src="https://unpkg.com/ml5@0.12.2/dist/ml5.min.js"></script>
+    <style>
+        body { margin: 0; background: #121212; overflow: hidden; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        
+        #canvas-container { 
+            position: relative; 
+            border: 4px solid #333; 
+            border-radius: 25px; 
+            overflow: hidden; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6); 
+        }
+
+        #ai-label { 
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%); 
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white; padding: 12px 30px; 
+            border-radius: 30px; font-weight: bold;
+            text-transform: uppercase; font-size: 18px; letter-spacing: 1px;
+            z-index: 10; opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 20px rgba(46, 204, 113, 0.4);
+            transform: translateX(-50%) scale(0.8);
+        }
+
+        #ai-label.visible {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        .controls { margin-top: 30px; text-align: center; }
+        
+        .shutter { 
+            width: 80px; height: 80px; border-radius: 50%; border: 6px solid white; 
+            background: rgba(255,255,255,0.1); cursor: pointer; transition: 0.2s;
+        }
+        .shutter:active { transform: scale(0.9); background: white; }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container">
+        <div id="ai-label">DETEKCIA...</div>
+    </div>
+
+    <div class="controls">
+        <div class="shutter" onclick="takePhoto()"></div>
+    </div>
+
+    <script>
+        let classifier;
+        let video;
+        let currentLabel = "";
+        let isSockDetected = false;
+
+        // TVOJ MODEL - skontroluj, či je tento link aktuálny po tvojom poslednom "Update" v TM
+        const modelURL = 'https://teachablemachine.withgoogle.com/models/ou3twLIXb/';
+
+        function preload() {
+            classifier = ml5.imageClassifier(modelURL + 'model.json');
+        }
+
+        function setup() {
+            let size = Math.min(windowWidth - 40, 450);
+            let cnv = createCanvas(size, size);
+            cnv.parent('canvas-container');
+
+            video = createCapture({ 
+                video: { facingMode: "environment" }, 
+                audio: false 
+            });
+            video.size(size, size);
+            video.hide();
+            classify();
+        }
+
+        function classify() {
+            classifier.classify(video, (err, results) => {
+                if (results && results.length > 0) {
+                    // Tu sa deje kúzlo: 
+                    // Zoradíme výsledky podľa najvyššej istoty (confidence)
+                    // A vyberieme ten najlepší, ktorý nie je "Ruka" alebo "Pozadie"
+                    let found = results.find(r => 
+                        !r.label.toLowerCase().includes("ruka") && 
+                        !r.label.toLowerCase().includes("pozadie") &&
+                        !r.label.toLowerCase().includes("background") &&
+                        r.confidence > 0.4 // Musí si byť aspoň trochu istý
+                    );
+
+                    if (found) {
+                        currentLabel = found.label; // Tu sa priradí tvoj názov (napr. "Modra Nike")
+                        isSockDetected = true;
+                    } else {
+                        isSockDetected = false;
+                    }
+                }
+                classify();
+            });
+        }
+
+        function draw() {
+            image(video, 0, 0, width, height);
+
+            const labelEl = document.getElementById('ai-label');
+
+            if (isSockDetected) {
+                labelEl.classList.add('visible');
+                // Zobrazíme tvoj presný názov z Teachable Machine
+                labelEl.innerText = currentLabel; 
+            } else {
+                labelEl.classList.remove('visible');
+            }
+        }
+
+        function takePhoto() {
+            if (!isSockDetected) return alert("Ponožka nebola rozpoznaná!");
+            
+            const canvas = document.querySelector('canvas');
+            localStorage.setItem('temp_image', canvas.toDataURL('image/jpeg'));
+            localStorage.setItem('temp_label', currentLabel);
+            window.location.href = 'database.html';
+        }
+    </script>
+</body>
+</html>

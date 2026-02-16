@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>SockSort - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <h1>Vstúpiť</h1>
+        <input type="email" id="logEmail" placeholder="E-mail">
+        <input type="password" id="logPass" placeholder="Heslo">
+        <button onclick="login()" class="main-button">Prihlásiť sa</button>
+        <p>Nemáš účet? <a href="signin.html">Registruj sa</a></p>
+    </div>
+    <script>
+        function login() {
+            const email = document.getElementById('logEmail').value;
+            const pass = document.getElementById('logPass').value;
+            const savedUser = JSON.parse(localStorage.getItem('registeredUser'));
+            if(savedUser && savedUser.email === email && savedUser.pass === pass) {
+                localStorage.setItem('isLoggedIn', 'true');
+                window.location.href = 'index.html';
+            } else { alert("Nesprávne údaje!"); }
+        }
+    </script>
+</body>
+</html>

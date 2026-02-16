@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SockSort - Potvrdenie</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 25px; border-radius: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 420px; text-align: center; box-sizing: border-box; }
+        #sockPreview { width: 100%; border-radius: 15px; margin-bottom: 20px; border: 1px solid #ddd; }
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label { display: block; font-size: 14px; color: #666; margin-bottom: 8px; font-weight: bold; }
+        input { width: 100%; padding: 15px; border: 2px solid #e1e8f5; border-radius: 12px; font-size: 16px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: #4a90e2; }
+        .btn-save { width: 100%; padding: 18px; background: #4a90e2; color: white; border: none; border-radius: 15px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .btn-cancel { background: none; border: none; color: #999; margin-top: 20px; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Skontroluj názov</h2>
+        <img id="sockPreview" src="" alt="Náhľad">
+        
+        <div class="input-group">
+            <label>Názov ponožky:</label>
+            <input type="text" id="sockName" placeholder="Zadaj názov ponožky">
+        </div>
+
+        <button class="btn-save" onclick="saveToGallery()">✅ ULOŽIŤ DO GALÉRIE</button>
+        <button class="btn-cancel" onclick="window.location.href='scan.html'">Zrušiť</button>
+    </div>
+
+    <script>
+        // 1. NAČÍTANIE DÁT ZO SKENERA
+        const tempImg = localStorage.getItem('temp_image');
+        const aiLabel = localStorage.getItem('temp_label');
+
+        if (tempImg) {
+            document.getElementById('sockPreview').src = tempImg;
+            // Predvyplníme políčko tým, čo si myslí AI
+            if (aiLabel) {
+                document.getElementById('sockName').value = aiLabel;
+            }
+        }
+
+        function saveToGallery() {
+            // 2. ZÍSKANIE TEXTU Z POLÍČKA (DÔLEŽITÉ!)
+            // Tu berieme to, čo si tam ty reálne NAPÍSAL, nie to, čo poslala AI
+            const userTypedName = document.getElementById('sockName').value.trim();
+
+            if (!userTypedName) {
+                alert("Prosím, zadaj nejaký názov.");
+                return;
+            }
+
+            // 3. VYTVORENIE OBJEKTU
+            const newSock = {
+                id: Date.now(),
+                name: userTypedName, // Ukladáme tvoj prepísaný názov
+                image: tempImg,
+                date: new Date().toLocaleDateString()
+            };
+
+            // 4. ULOŽENIE DO DATABÁZY
+            let gallery = JSON.parse(localStorage.getItem('sockDatabase')) || [];
+            gallery.push(newSock);
+            localStorage.setItem('sockDatabase', JSON.stringify(gallery));
+
+            // 5. VYČISTENIE A PRESUN
+            localStorage.removeItem('temp_image');
+            localStorage.removeItem('temp_label');
+            
+            alert("Ponožka uložená ako: " + userTypedName);
+            window.location.href = 'gallery.html';
+        }
+    </script>
+</body>
+</html>
